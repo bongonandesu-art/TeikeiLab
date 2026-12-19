@@ -1,0 +1,20 @@
+{
+  "id": "./TeikeiLab_v4.7.html",
+  "name": "TeikeiLab",
+  "short_name": "TeikeiLab",
+  "description": "定型フォーム作成・管理アプリ",
+  "lang": "ja",
+  "start_url": "./TeikeiLab_v4.7.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d0decb",
+  "theme_color": "#d0decb",
+  "icons": [
+    {
+      "src": "./tlicon_512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
