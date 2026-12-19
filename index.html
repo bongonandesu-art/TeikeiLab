@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TeikeiLab v5.0</title>
+  <title>TeikeiLab v5.1</title>
   <meta name="application-name" content="TeikeiLab" />
   <meta name="theme-color" content="#d0decb" />
   <link rel="icon" type="image/png" sizes="512x512" href="./tlicon_512.png" />
@@ -61,14 +61,27 @@
 
     .cover-screen {
       position: fixed; inset: 0; z-index: 1000;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 28px 20px; background: var(--bg-page); text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      overflow-y: auto; padding: 22px 18px 30px; background: var(--bg-page); text-align: center;
     }
     .cover-screen.hidden { display: none !important; }
-    .cover-icon { width: min(44vw, 190px); height: min(44vw, 190px); object-fit: contain; margin-bottom: 24px; }
-    .cover-start { min-width: 190px; height: 48px; font-size: 17px; margin-bottom: 18px; }
+    .cover-icon { width: min(32vw, 132px); height: min(32vw, 132px); object-fit: contain; margin: 0 0 12px; }
+    .cover-start { min-width: 190px; height: 48px; font-size: 17px; margin-bottom: 12px; }
     .cover-app-name { font-size: 18px; font-weight: 900; color: var(--green-dark); letter-spacing: .04em; }
     .cover-version { font-size: 12px; color: var(--green-muted); margin-top: 3px; }
+    .cover-report { width: min(100%, 500px); margin: 18px auto 0; text-align: left; }
+    .cover-report-title { font-size: 13px; font-weight: 900; color: var(--green-dark); margin: 0 0 8px; }
+    .report-history-list { display:flex; flex-direction:column; gap:7px; }
+    .report-history-item { background:rgba(255,255,255,.48); border:1px solid rgba(15,115,20,.16); border-radius:12px; padding:9px 11px; }
+    .report-history-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .report-history-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:800; }
+    .report-history-status { flex:none; font-size:10px; font-weight:800; border-radius:99px; padding:2px 7px; background:#d8ead1; color:#245c27; }
+    .report-history-status.unsaved { background:#fff0c2; color:#8a5a00; }
+    .report-history-meta { margin-top:3px; color:var(--green-muted); font-size:10px; line-height:1.4; }
+    .report-history-action { margin-top:2px; color:var(--green-text); font-size:11px; }
+    .report-empty { padding:12px; border-radius:12px; background:rgba(255,255,255,.35); color:var(--green-muted); font-size:11px; text-align:center; }
+    .report-genre-list { display:flex; flex-wrap:wrap; gap:7px; }
+    .report-genre-button { border:1px solid rgba(15,115,20,.35); background:rgba(255,255,255,.45); color:var(--green-text); border-radius:999px; padding:7px 11px; font:700 11px inherit; cursor:pointer; }
 
     .app-brand-bar {
       display: flex;
@@ -373,14 +386,9 @@
     }
 
     .loaded-title-badge {
-      flex: 1;
-      min-width: 0;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--green-muted);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      order: 5; flex: 1 0 100%; min-width: 100%;
+      padding: 1px 3px 0; font-size: 11px; font-weight: 700;
+      color: var(--green-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
     .title-input-row {
@@ -468,6 +476,7 @@
       margin-bottom: 12px;
     }
 
+    .field-order-badge { flex:none; display:inline-flex; align-items:center; justify-content:center; min-width:22px; height:22px; margin-right:7px; border-radius:7px; background:var(--green-dark); color:#fff; font-size:11px; font-weight:900; }
     .field-header {
       display: flex;
       align-items: center;
@@ -1165,12 +1174,18 @@
     <img class="cover-icon" src="./tlicon_512.png" alt="TeikeiLab アイコン" />
     <button type="button" class="btn-a cover-start" id="btnStart">はじめる</button>
     <div class="cover-app-name">TeikeiLab</div>
-    <div class="cover-version">v5.0</div>
+    <div class="cover-version">v5.1</div>
+    <div class="cover-report" id="coverReportArea">
+      <div class="cover-report-title">最近の履歴</div>
+      <div class="report-history-list" id="reportHistoryList"></div>
+      <div class="cover-report-title" style="margin-top:14px;">ジャンル</div>
+      <div class="report-genre-list" id="reportGenreList"></div>
+    </div>
   </section>
 
   <div class="app-container" id="appContainer">
     <div class="app-brand-bar">
-      <span class="app-brand-title">TeikeiLab_v5.0</span>
+      <span class="app-brand-title">TeikeiLab_v5.1</span>
     </div>
 
     <!-- トップエリア：☰ ＋ 呼出元 ＋ 一括クリア / タイトル欄 / 保存ボタン -->
@@ -1344,6 +1359,8 @@
     const CLIPBOARD_KEY = "teikeilab_field_clipboard_v1";
     const GENRE_META_KEY = "teikeilab_genre_meta_v1";
     const SESSION_KEY = "teikeilab_active_session_v1";
+    const DRAFT_KEY = "teikeilab_working_draft_v1";
+    const HISTORY_KEY = "teikeilab_history_v1";
     const UNCATEGORIZED_ID = "genre_uncategorized";
 
     const TYPE_LABELS = {
@@ -1513,6 +1530,8 @@
     let genreMeta = { genreOrder: [], openStates: {}, templateOrder: {}, adminOpen: false };
     let drawerReturnMode = "form";
     let drawerSelectedDuringOpen = false;
+    let recentHistory = [];
+    let draftHistoryId = null;
 
     // DOM参照
     const drawerBackdrop = document.getElementById("drawerBackdrop");
@@ -1530,6 +1549,12 @@
     const tabInputMode = document.getElementById("tabInputMode");
     const tabEditMode = document.getElementById("tabEditMode");
     const toastEl = document.getElementById("toast");
+    const appContainer = document.getElementById("appContainer");
+    appContainer.addEventListener("input", () => persistDraftState());
+    appContainer.addEventListener("change", () => persistDraftState());
+    appContainer.addEventListener("click", (e) => {
+      if (e.target.closest("button") && !e.target.closest("#btnOverwriteSave,#btnSaveAsNew,#btnSelectForm,#btnCloseForm,#btnBulkClear,#btnCopyPreview,#btnOpenQr,#btnCopySelectedFields")) persistDraftState();
+    });
 
     function defaultGenreMeta() {
       return { genreOrder: [UNCATEGORIZED_ID], openStates: {}, templateOrder: {}, adminOpen: false };
@@ -1611,6 +1636,11 @@
           if (Array.isArray(parsedClip)) copiedFieldsClipboard = parsedClip;
         }
       } catch (e) {}
+      try {
+        const historyRaw = localStorage.getItem(HISTORY_KEY);
+        const parsedHistory = historyRaw ? JSON.parse(historyRaw) : [];
+        recentHistory = Array.isArray(parsedHistory) ? parsedHistory.slice(0, 6) : [];
+      } catch (e) { recentHistory = []; }
       saveStorage();
     }
 
@@ -1618,6 +1648,144 @@
       normalizeGenreData();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(templates));
       localStorage.setItem(GENRE_META_KEY, JSON.stringify({ genres, genreMeta }));
+    }
+
+    function saveHistory() { localStorage.setItem(HISTORY_KEY, JSON.stringify(recentHistory.slice(0, 6))); }
+
+    function historyStatus() { return hasUnsavedChanges() ? "未保存" : "保存済"; }
+
+    function recordHistory(action, status = historyStatus()) {
+      const title = (templateTitleInput.value || workingTemplate?.title || "").trim() || "名前未決定";
+      const genre = getGenreById(workingTemplate?.genreId || UNCATEGORIZED_ID);
+      recentHistory.unshift({ id: uid(), title, genre: genre?.name || "未分類", at: new Date().toISOString(), action, status });
+      recentHistory = recentHistory.slice(0, 6);
+      draftHistoryId = status === "未保存" ? recentHistory[0].id : null;
+      saveHistory(); renderCoverReport();
+    }
+
+    function hasMeaningfulNewContent() {
+      if (!workingTemplate) return false;
+      if ((templateTitleInput.value || "").trim()) return true;
+      if (workingTemplate.genreId && workingTemplate.genreId !== UNCATEGORIZED_ID) return true;
+      if ((workingTemplate.fields || []).length > 0) return true;
+      return false;
+    }
+
+    function hasUnsavedChanges() {
+      if (!workingTemplate) return false;
+      if (!currentTemplateId) return hasMeaningfulNewContent();
+      const saved = templates.find(t => t.id === currentTemplateId);
+      if (!saved) return hasMeaningfulNewContent();
+      const a = cloneTemplate(workingTemplate), b = cloneTemplate(saved);
+      a.title = (templateTitleInput.value || "").trim();
+      b.title = String(saved.title || "").trim();
+      delete a.updatedAt; delete b.updatedAt;
+      return JSON.stringify(a) !== JSON.stringify(b);
+    }
+
+    function persistDraftState() {
+      if (!workingTemplate) return;
+      const dirty = hasUnsavedChanges();
+      if (!dirty) {
+        localStorage.removeItem(DRAFT_KEY); draftHistoryId = null; renderHeaderState(); return;
+      }
+      const draft = { template: cloneTemplate(workingTemplate), templateId: currentTemplateId, title: templateTitleInput.value, mode: currentMode, updatedAt: new Date().toISOString(), historyId: draftHistoryId };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      if (draftHistoryId) {
+        const h = recentHistory.find(x => x.id === draftHistoryId);
+        if (h) { h.title = (templateTitleInput.value || "").trim() || "名前未決定"; h.genre = getGenreById(workingTemplate.genreId)?.name || "未分類"; h.at = draft.updatedAt; h.status = "未保存"; h.action = "入力・編集中"; saveHistory(); }
+      } else {
+        recordHistory("入力・編集中", "未保存");
+      }
+      renderHeaderState(); renderCoverReport();
+    }
+
+    function restoreDraftState() {
+      try {
+        const raw = localStorage.getItem(DRAFT_KEY); if (!raw) return false;
+        const draft = JSON.parse(raw);
+        if (!draft || !draft.template || !Array.isArray(draft.template.fields)) return false;
+        if (draft.templateId && !templates.some(t => t.id === draft.templateId)) return false;
+        workingTemplate = cloneTemplate(draft.template); currentTemplateId = draft.templateId || null;
+        templateTitleInput.value = draft.title ?? workingTemplate.title ?? "";
+        workingTemplate.title = templateTitleInput.value; currentMode = draft.mode === "edit" ? "edit" : "input";
+        draftHistoryId = draft.historyId || null;
+        if (currentTemplateId) localStorage.setItem(SESSION_KEY, currentTemplateId); else localStorage.removeItem(SESSION_KEY);
+        selectedFieldIds.clear(); renderAll(); return true;
+      } catch (e) { return false; }
+    }
+
+    function renderCoverReport() {
+      const historyEl = document.getElementById("reportHistoryList");
+      const genreEl = document.getElementById("reportGenreList");
+      if (!historyEl || !genreEl) return;
+      historyEl.innerHTML = "";
+      if (!recentHistory.length) {
+        const empty = document.createElement("div"); empty.className = "report-empty"; empty.textContent = "まだ履歴はありません"; historyEl.appendChild(empty);
+      } else recentHistory.slice(0, 6).forEach(item => {
+        const card = document.createElement("div"); card.className = "report-history-item";
+        const top = document.createElement("div"); top.className = "report-history-top";
+        const name = document.createElement("div"); name.className = "report-history-name"; name.textContent = item.title || "名前未決定";
+        const status = document.createElement("span"); status.className = "report-history-status" + (item.status === "未保存" ? " unsaved" : ""); status.textContent = item.status || "保存済";
+        top.append(name, status); card.appendChild(top);
+        const meta = document.createElement("div"); meta.className = "report-history-meta";
+        const dt = item.at ? new Date(item.at) : new Date();
+        meta.textContent = `${item.genre || "未分類"} ・ ${dt.toLocaleDateString("ja-JP", {month:"2-digit",day:"2-digit"})} ${dt.toLocaleTimeString("ja-JP", {hour:"2-digit",minute:"2-digit"})}`;
+        card.appendChild(meta);
+        const action = document.createElement("div"); action.className = "report-history-action"; action.textContent = item.action || "作業"; card.appendChild(action);
+        historyEl.appendChild(card);
+      });
+      genreEl.innerHTML = "";
+      getOrderedGenres().forEach(g => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "report-genre-button";
+        const count = getOrderedTemplates(g.id).length; b.textContent = `${g.name} (${count})`;
+        b.onclick = () => { genreMeta.openStates[g.id] = true; saveStorage(); renderDrawerList(); openDrawer("cover"); };
+        genreEl.appendChild(b);
+      });
+    }
+
+    function finalizeCurrentForMove(targetId) {
+      const title = (templateTitleInput.value || "").trim() || "名前未決定";
+      workingTemplate.title = title;
+      workingTemplate.genreId = getGenreById(workingTemplate.genreId)?.id || UNCATEGORIZED_ID;
+      if (currentTemplateId && templates.some(t => t.id === currentTemplateId)) {
+        const idx = templates.findIndex(t => t.id === currentTemplateId);
+        const oldGenre = templates[idx].genreId || UNCATEGORIZED_ID;
+        workingTemplate.createdAt = templates[idx].createdAt || new Date().toISOString();
+        workingTemplate.updatedAt = new Date().toISOString(); templates[idx] = cloneTemplate(workingTemplate);
+        if (oldGenre !== workingTemplate.genreId) genreMeta.templateOrder[oldGenre] = (genreMeta.templateOrder[oldGenre] || []).filter(id => id !== currentTemplateId);
+        moveTemplateToFront(templates[idx]);
+      } else {
+        const now = new Date().toISOString(); workingTemplate.id = uid(); workingTemplate.createdAt = now; workingTemplate.updatedAt = now;
+        templates.push(cloneTemplate(workingTemplate)); currentTemplateId = workingTemplate.id; moveTemplateToFront(workingTemplate);
+      }
+      workingTemplate = cloneTemplate(templates.find(t => t.id === currentTemplateId));
+      templateTitleInput.value = workingTemplate.title; localStorage.setItem(SESSION_KEY, currentTemplateId);
+      localStorage.removeItem(DRAFT_KEY); draftHistoryId = null; saveStorage();
+      recordHistory("保存して移動", "保存済"); renderAll(); renderDrawerList(); renderCoverReport();
+      loadTemplateById(targetId);
+    }
+
+    function requestLoadTemplateById(id, onLoaded = () => {}) {
+      if (id === currentTemplateId && !hasUnsavedChanges()) { loadTemplateById(id); onLoaded(); return; }
+      if (!hasUnsavedChanges()) { loadTemplateById(id); onLoaded(); return; }
+      const msg = "未保存の変更があります。保存せずに別のフォームを開きますか？";
+      const modal = document.getElementById("confirmModal");
+      document.getElementById("confirmTitle").textContent = "フォーム移動";
+      document.getElementById("confirmMessage").textContent = msg;
+      const ok = document.getElementById("confirmOk"), cancel = document.getElementById("confirmCancel");
+      let third = document.getElementById("confirmDiscardMove");
+      if (!third) { third = document.createElement("button"); third.id = "confirmDiscardMove"; third.type = "button"; third.className = "btn-danger"; third.textContent = "破棄して移動"; document.querySelector("#confirmModal .modal-actions").insertBefore(third, ok); }
+      ok.textContent = "保存して移動"; ok.className = "btn-a";
+      cancel.textContent = "キャンセル"; cancel.className = "btn-neutral";
+      third.style.display = "inline-flex";
+      const actions = document.querySelector("#confirmModal .modal-actions");
+      actions.appendChild(ok); actions.appendChild(third); actions.appendChild(cancel);
+      modal.classList.add("open");
+      const cleanup = () => { modal.classList.remove("open"); ok.onclick = null; cancel.onclick = null; third.onclick = null; ok.textContent = "実行する"; ok.className = "btn-danger"; cancel.textContent = "キャンセル"; cancel.className = "btn-neutral"; third.style.display = "none"; };
+      ok.onclick = () => { cleanup(); finalizeCurrentForMove(id); onLoaded(); };
+      third.onclick = () => { cleanup(); localStorage.removeItem(DRAFT_KEY); draftHistoryId = null; loadTemplateById(id); onLoaded(); };
+      cancel.onclick = cleanup;
     }
 
     function getGenreById(id) { return genres.find(g => g.id === id) || genres.find(g => g.id === UNCATEGORIZED_ID); }
@@ -1720,7 +1888,7 @@
 
     document.getElementById("btnExportJson").onclick = () => {
       const payload = {
-        app: "TeikeiLab", version: "5.0", exportedAt: new Date().toISOString(),
+        app: "TeikeiLab", version: "5.1", exportedAt: new Date().toISOString(),
         templates, genres, genreMeta
       };
       try {
@@ -1758,11 +1926,12 @@
             genreMeta = parsed && parsed.genreMeta ? parsed.genreMeta : defaultGenreMeta();
             normalizeGenreData();
             saveStorage();
-            localStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem(SESSION_KEY); localStorage.removeItem(DRAFT_KEY);
+            recentHistory = []; draftHistoryId = null; saveHistory();
             currentTemplateId = null;
             workingTemplate = templates.length ? cloneTemplate(templates[0]) : makeEmptyTemplate();
             templateTitleInput.value = workingTemplate.title || "";
-            renderAll(); renderDrawerList();
+            renderAll(); renderDrawerList(); renderCoverReport();
             showToast(`${templates.length}件のフォームを読み込みました！`);
           });
         } catch (err) {
@@ -1873,15 +2042,14 @@
                 templates = templates.filter(t => t.id !== tpl.id);
                 genreMeta.templateOrder[genre.id] = (genreMeta.templateOrder[genre.id] || []).filter(id => id !== tpl.id);
                 if (currentTemplateId === tpl.id) { currentTemplateId = null; localStorage.removeItem(SESSION_KEY); workingTemplate = makeEmptyTemplate(); templateTitleInput.value = ""; }
-                saveStorage(); renderAll(); renderDrawerList(); showToast("削除しました");
+                saveStorage(); renderAll(); renderDrawerList(); renderCoverReport(); showToast("削除しました");
               });
             };
             menu.appendChild(delBtn); item.appendChild(menu);
           }
           item.onclick = () => {
             if (openKebabId) { openKebabId = null; renderDrawerList(); return; }
-            drawerSelectedDuringOpen = true;
-            loadTemplateById(tpl.id); showApp(); closeDrawer(true); showToast(`「${tpl.title}」を開きました`);
+            requestLoadTemplateById(tpl.id, () => { drawerSelectedDuringOpen = true; showApp(); closeDrawer(true); showToast(`「${tpl.title}」を開きました`); });
           };
           items.appendChild(item);
         });
@@ -1903,12 +2071,14 @@
       selectedFieldIds.clear();
       templateTitleInput.value = workingTemplate.title;
       localStorage.setItem(SESSION_KEY, found.id);
-      renderAll(); renderDrawerList();
+      localStorage.removeItem(DRAFT_KEY); draftHistoryId = null;
+      renderAll(); renderDrawerList(); recordHistory("フォームを開いた", "保存済");
     }
 
     function closeCurrentForm() {
       currentTemplateId = null;
       localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(DRAFT_KEY); draftHistoryId = null;
       workingTemplate = makeEmptyTemplate();
       templateTitleInput.value = "";
       selectedFieldIds.clear();
@@ -1918,7 +2088,6 @@
 
     document.getElementById("btnCloseForm").onclick = closeCurrentForm;
 
-    const appContainer = document.getElementById("appContainer");
     const coverScreen = document.getElementById("coverScreen");
     const adminMenuBody = document.getElementById("adminMenuBody");
     const btnAdminToggle = document.getElementById("btnAdminToggle");
@@ -1932,7 +2101,7 @@
         select.appendChild(option);
       });
       select.value = workingTemplate.genreId || UNCATEGORIZED_ID;
-      select.onchange = () => { workingTemplate.genreId = select.value; };
+      select.onchange = () => { workingTemplate.genreId = select.value; persistDraftState(); };
     }
 
     function renderGenreManager() {
@@ -1941,13 +2110,13 @@
         const row = document.createElement("div"); row.className = "genre-manager-row";
         const name = document.createElement("span"); name.className = "genre-manager-name"; name.textContent = `${genre.name}（${templates.filter(t => t.genreId === genre.id).length}件）`; row.appendChild(name);
         const up = document.createElement("button"); up.type = "button"; up.className = "btn-neutral"; up.textContent = "↑"; up.disabled = index === 0;
-        up.onclick = () => { const a = genreMeta.genreOrder; [a[index-1], a[index]] = [a[index], a[index-1]]; saveStorage(); renderGenreManager(); renderDrawerList(); };
+        up.onclick = () => { const a = genreMeta.genreOrder; [a[index-1], a[index]] = [a[index], a[index-1]]; saveStorage(); renderGenreManager(); renderDrawerList(); renderCoverReport(); };
         const down = document.createElement("button"); down.type = "button"; down.className = "btn-neutral"; down.textContent = "↓"; down.disabled = index === genres.length - 1;
-        down.onclick = () => { const a = genreMeta.genreOrder; [a[index+1], a[index]] = [a[index], a[index+1]]; saveStorage(); renderGenreManager(); renderDrawerList(); };
+        down.onclick = () => { const a = genreMeta.genreOrder; [a[index+1], a[index]] = [a[index], a[index+1]]; saveStorage(); renderGenreManager(); renderDrawerList(); renderCoverReport(); };
         row.append(up, down);
         if (genre.id !== UNCATEGORIZED_ID) {
           const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn-neutral"; edit.textContent = "編集";
-          edit.onclick = () => { const value = prompt("ジャンル名を変更", genre.name); if (value === null) return; const name = value.trim(); if (!name) { alert("ジャンル名を入力してください。"); return; } if (genres.some(g => g.id !== genre.id && g.name === name)) { alert("同じ名前のジャンルが既にあります。"); return; } genre.name = name; saveStorage(); renderGenreManager(); renderDrawerList(); renderGenreSelect(); };
+          edit.onclick = () => { const value = prompt("ジャンル名を変更", genre.name); if (value === null) return; const name = value.trim(); if (!name) { alert("ジャンル名を入力してください。"); return; } if (genres.some(g => g.id !== genre.id && g.name === name)) { alert("同じ名前のジャンルが既にあります。"); return; } genre.name = name; saveStorage(); renderGenreManager(); renderDrawerList(); renderGenreSelect(); renderCoverReport(); };
           const del = document.createElement("button"); del.type = "button"; del.className = "btn-danger"; del.textContent = "削除";
           del.onclick = () => { const count = templates.filter(t => t.genreId === genre.id).length; openConfirm("ジャンル削除", `「${genre.name}」を削除すると、所属するフォーム${count}件も破棄されます。良いですか？`, () => {
             const removedIds = templates.filter(t => t.genreId === genre.id).map(t => t.id);
@@ -1956,7 +2125,7 @@
             genreMeta.genreOrder = genreMeta.genreOrder.filter(id => id !== genre.id);
             delete genreMeta.openStates[genre.id]; delete genreMeta.templateOrder[genre.id];
             if (removedIds.includes(currentTemplateId)) { currentTemplateId = null; localStorage.removeItem(SESSION_KEY); workingTemplate = makeEmptyTemplate(); templateTitleInput.value = ""; }
-            saveStorage(); renderGenreManager(); renderDrawerList(); renderAll(); showToast("ジャンルを削除しました");
+            localStorage.removeItem(DRAFT_KEY); draftHistoryId = null; saveStorage(); renderGenreManager(); renderDrawerList(); renderAll(); renderCoverReport(); showToast("ジャンルを削除しました");
           }); };
           row.append(edit, del);
         } else {
@@ -1973,7 +2142,7 @@
       if (!name) { showToast("ジャンル名を入力してください"); return; }
       if (genres.some(g => g.name === name)) { showToast("同じ名前のジャンルがあります"); return; }
       const id = "genre_" + uid(); genres.unshift({ id, name }); genreMeta.genreOrder.unshift(id); genreMeta.openStates[id] = false; genreMeta.templateOrder[id] = [];
-      input.value = ""; saveStorage(); renderGenreManager(); renderDrawerList(); renderGenreSelect(); showToast("ジャンルを追加しました");
+      input.value = ""; saveStorage(); renderGenreManager(); renderDrawerList(); renderGenreSelect(); renderCoverReport(); showToast("ジャンルを追加しました");
     };
 
     function updateClipboardButtons() {
@@ -2086,18 +2255,20 @@
 
     function renderInputMode() {
       inputFieldsContainer.innerHTML = "";
-      workingTemplate.fields.forEach((field) => {
+      workingTemplate.fields.forEach((field, idx) => {
         const card = document.createElement("div");
         card.className = "field-card";
 
         const header = document.createElement("div");
         header.className = "field-header";
-        header.innerHTML = `
-          <span class="field-label">
-            ${escapeHtml(field.label || "(項目名なし)")}
-            <span class="type-pill">${TYPE_LABELS[field.type] || "自由"}</span>
-          </span>
-        `;
+        const orderBadge = document.createElement("span");
+        orderBadge.className = "field-order-badge";
+        orderBadge.textContent = String(idx + 1);
+        header.appendChild(orderBadge);
+        const fieldLabel = document.createElement("span");
+        fieldLabel.className = "field-label";
+        fieldLabel.innerHTML = `${escapeHtml(field.label || "(項目名なし)")} <span class="type-pill">${TYPE_LABELS[field.type] || "自由"}</span>`;
+        header.appendChild(fieldLabel);
         card.appendChild(header);
 
         if (field.type === "names" || field.type === "bullets") {
@@ -2710,7 +2881,7 @@
           field.value = str;
         }
         inpEl.value = field.value;
-        renderPreview();
+        renderPreview(); persistDraftState();
       }
       document.getElementById("dateModal").classList.remove("open");
     };
@@ -2864,7 +3035,7 @@
           field.value = str;
         }
         inpEl.value = field.value;
-        renderPreview();
+        renderPreview(); persistDraftState();
       }
       document.getElementById("timeModal").classList.remove("open");
     };
@@ -2874,6 +3045,7 @@
     // ============================================================
     templateTitleInput.oninput = (e) => {
       workingTemplate.title = e.target.value;
+      persistDraftState();
     };
 
     tabInputMode.onclick = () => {
@@ -2902,6 +3074,7 @@
       copiedFieldsClipboard = selected.map(f => JSON.parse(JSON.stringify(f)));
       saveClipboard();
       updateClipboardButtons();
+      recordHistory(`${copiedFieldsClipboard.length}項目コピー`, historyStatus());
       showToast(`${copiedFieldsClipboard.length}件の項目をコピーしました`);
     };
 
@@ -2924,6 +3097,7 @@
         currentTemplateId = null;
         workingTemplate.genreId = UNCATEGORIZED_ID;
         localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(DRAFT_KEY); draftHistoryId = null;
         templateTitleInput.value = "";
         selectedFieldIds.clear();
         renderAll();
@@ -2946,7 +3120,8 @@
           genreMeta.templateOrder[previousGenreId] = (genreMeta.templateOrder[previousGenreId] || []).filter(id => id !== currentTemplateId);
         }
         moveTemplateToFront(templates[idx]);
-        saveStorage(); renderAll(); renderDrawerList(); showToast("上書き保存しました！");
+        localStorage.removeItem(DRAFT_KEY); draftHistoryId = null;
+        saveStorage(); renderAll(); renderDrawerList(); renderCoverReport(); recordHistory("上書き保存", "保存済"); showToast("上書き保存しました！");
       }
     };
 
@@ -2958,8 +3133,8 @@
       newTpl.createdAt = new Date().toISOString(); newTpl.updatedAt = newTpl.createdAt;
       templates.push(newTpl); currentTemplateId = newTpl.id; workingTemplate = cloneTemplate(newTpl);
       templateTitleInput.value = newTpl.title; localStorage.setItem(SESSION_KEY, newTpl.id);
-      moveTemplateToFront(newTpl); saveStorage(); renderAll(); renderDrawerList();
-      showToast("新規保存しました！");
+      moveTemplateToFront(newTpl); localStorage.removeItem(DRAFT_KEY); draftHistoryId = null; saveStorage(); renderAll(); renderDrawerList(); renderCoverReport();
+      recordHistory("新規保存", "保存済"); showToast("新規保存しました！");
     };
 
     document.getElementById("btnAddField").onclick = () => {
@@ -2984,6 +3159,7 @@
       }
       try {
         await navigator.clipboard.writeText(text);
+        recordHistory("完成文をコピー", historyStatus());
         showToast("コピーしました！");
       } catch (e) {
         const ta = document.createElement("textarea");
@@ -2992,28 +3168,41 @@
         ta.select();
         document.execCommand("copy");
         document.body.removeChild(ta);
+        recordHistory("完成文をコピー", historyStatus());
         showToast("コピーしました！");
       }
     };
+
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") persistDraftState(); });
+    window.addEventListener("pagehide", () => persistDraftState());
 
     // 初期化：起動時は必ず表紙を表示する。前回のフォームは「はじめる」で再開する。
     loadStorage();
     setAdminOpen(!!genreMeta.adminOpen);
     renderDrawerList();
-    workingTemplate = templates.length ? cloneTemplate(templates[0]) : makeEmptyTemplate();
-    currentTemplateId = null;
-    templateTitleInput.value = workingTemplate.title || "";
-    renderAll();
-    showCover();
+    const previousSessionId = localStorage.getItem(SESSION_KEY);
+    const previousSessionTemplate = templates.find(t => t.id === previousSessionId);
+    if (previousSessionTemplate) {
+      currentTemplateId = previousSessionTemplate.id;
+      workingTemplate = cloneTemplate(previousSessionTemplate);
+      templateTitleInput.value = workingTemplate.title || "";
+    } else {
+      currentTemplateId = null;
+      workingTemplate = makeEmptyTemplate();
+      templateTitleInput.value = "";
+      if (previousSessionId) localStorage.removeItem(SESSION_KEY);
+    }
+    const draftAvailableAtLaunch = restoreDraftState();
+    if (!draftAvailableAtLaunch) renderAll();
+    renderCoverReport(); showCover();
 
     document.getElementById("btnStart").onclick = () => {
-      showApp();
+      if (restoreDraftState()) { showApp(); return; }
       const resumeId = localStorage.getItem(SESSION_KEY);
       if (resumeId && templates.some(t => t.id === resumeId)) {
-        loadTemplateById(resumeId);
+        loadTemplateById(resumeId); showApp();
       } else {
-        localStorage.removeItem(SESSION_KEY);
-        openDrawer("cover");
+        localStorage.removeItem(SESSION_KEY); openDrawer("cover");
       }
     };
   </script>
