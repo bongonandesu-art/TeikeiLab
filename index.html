@@ -1,0 +1,2753 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TeikeiLab_v4.6</title>
+  <!-- QRコード生成ライブラリ（MIT License / Kazuhiko Arase）。UTF-8対応を含む -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode_UTF8.js"></script>
+  <style>
+    :root {
+      /* 目に優しいスモーキーセージ系カラーパレット */
+      --bg-page: #d0decb;
+      --bg-card: #c5d5bf;
+      --bg-card-edit: #bacbb3;
+      --bg-input: #b3c6ac;
+      --bg-input-focus: #c2d4bb;
+      --bg-preview: #b9cbb2;
+
+      --green-dark: #0f7314;
+      --green-text: #0a3d0d;
+      --green-muted: #2d5e30;
+
+      /* ボタン用グラデーション */
+      --btn-a-grad: linear-gradient(180deg, #e9f01d 15%, #7dd3fc 85%);
+      --btn-b-grad: linear-gradient(180deg, #e9f01d 15%, #e3d239 85%);
+      --btn-danger-grad: linear-gradient(180deg, #fde047 10%, #fb923c 90%);
+      --btn-neutral-grad: linear-gradient(180deg, #d7e6d1 10%, #b5c9ae 90%);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--green-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", Meiryo, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      padding-bottom: 48px;
+    }
+
+    .app-container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 10px 12px 32px;
+    }
+
+    .app-brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      padding: 0 4px;
+    }
+
+    .app-brand-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--green-dark);
+      letter-spacing: 0.04em;
+    }
+
+    /* ============================================================
+       立体ポップボタン (.btn-a / .btn-b / バリエーション)
+       ============================================================ */
+    .btn-a, .btn-b, .btn-danger, .btn-neutral, .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      border: 2px solid var(--green-dark);
+      color: var(--green-dark);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 90ms ease, filter 90ms ease;
+      filter: drop-shadow(0 3px 0 var(--green-dark));
+      white-space: nowrap;
+      user-select: none;
+      font-family: inherit;
+    }
+
+    .btn-a {
+      background: var(--btn-a-grad);
+      height: 44px;
+      padding: 0 20px;
+      font-size: 16px;
+    }
+
+    .btn-b {
+      background: var(--btn-b-grad);
+      height: 40px;
+      padding: 0 14px;
+      font-size: 14px;
+    }
+
+    .btn-danger {
+      background: var(--btn-danger-grad);
+      height: 38px;
+      padding: 0 14px;
+      font-size: 13px;
+    }
+
+    .btn-neutral {
+      background: var(--btn-neutral-grad);
+      height: 36px;
+      padding: 0 12px;
+      font-size: 13px;
+    }
+
+    .btn-icon {
+      background: var(--btn-neutral-grad);
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      font-size: 16px;
+      filter: drop-shadow(0 2px 0 var(--green-dark));
+    }
+
+    .btn-a:active, .btn-b:active, .btn-danger:active, .btn-neutral:active, .btn-icon:active {
+      transform: translateY(3px);
+      filter: brightness(1.06) drop-shadow(0 0px 0 var(--green-dark));
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: drop-shadow(0 1px 0 var(--green-dark)) grayscale(40%);
+    }
+
+    .btn-sm {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      filter: drop-shadow(0 2px 0 var(--green-dark));
+    }
+
+    /* ============================================================
+       左ドロワー（上部タイル：メニュー類 / 下部タイル：保存一覧）
+       ============================================================ */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 40, 12, 0.5);
+      z-index: 1200;
+      display: none;
+    }
+
+    .drawer-backdrop.open {
+      display: block;
+    }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 84%;
+      max-width: 320px;
+      background: var(--bg-page);
+      border-right: 3px solid var(--green-dark);
+      z-index: 1300;
+      transform: translateX(-105%);
+      transition: transform 220ms ease;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px 12px;
+    }
+
+    .drawer-panel.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      padding: 0 2px;
+    }
+
+    .drawer-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    /* 独立タイル（カード）パーツ */
+    .drawer-tile {
+      background: var(--bg-card);
+      border: 2px solid var(--green-dark);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 3px 0 rgba(15, 115, 20, 0.25);
+    }
+
+    .drawer-tile-menu {
+      flex-shrink: 0;
+    }
+
+    .drawer-tile-list {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .drawer-tile-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--green-muted);
+      margin: 0 0 8px 2px;
+      letter-spacing: 0.03em;
+    }
+
+    .drawer-menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .drawer-list {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+
+    .drawer-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 2px solid var(--green-dark);
+      border-radius: 12px;
+      padding: 8px 6px 8px 10px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .drawer-item.active {
+      background: linear-gradient(180deg, #e9f01d 10%, #d4e8c9 90%);
+      box-shadow: 0 2px 0 var(--green-dark);
+    }
+
+    .drawer-item-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--green-text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .drawer-kebab-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--green-dark);
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .drawer-kebab-btn:active {
+      background: rgba(15, 115, 20, 0.15);
+    }
+
+    .kebab-menu {
+      position: absolute;
+      right: 8px;
+      top: 40px;
+      background: var(--bg-page);
+      border: 2px solid var(--green-dark);
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(10, 40, 12, 0.25);
+      z-index: 1400;
+      overflow: hidden;
+      min-width: 110px;
+    }
+
+    .kebab-menu-item {
+      width: 100%;
+      padding: 10px 14px;
+      background: transparent;
+      border: none;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 700;
+      color: #b91c1c;
+      cursor: pointer;
+      display: block;
+    }
+
+    .kebab-menu-item:active {
+      background: #fee2e2;
+    }
+
+    /* ============================================================
+       トップエリア（☰ ＋ 呼出元 ＋ 一括クリア / タイトル欄 / 保存ボタン）
+       ============================================================ */
+    .top-panel {
+      background: var(--bg-card);
+      border: 2px solid var(--green-dark);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 0 rgba(15, 115, 20, 0.2);
+    }
+
+    .top-nav-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .loaded-title-badge {
+      flex: 1;
+      min-width: 0;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .title-input-row {
+      margin-bottom: 10px;
+    }
+
+    .title-input-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green-muted);
+      margin-bottom: 2px;
+    }
+
+    .title-main-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 2px solid var(--green-dark);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--green-text);
+      outline: none;
+      font-family: inherit;
+    }
+
+    .title-main-input::placeholder {
+      color: rgba(45, 94, 48, 0.6);
+      font-weight: 600;
+    }
+
+    .title-main-input.unsaved-draft {
+      color: rgba(10, 61, 13, 0.65);
+      border-style: dashed;
+    }
+
+    .title-main-input:focus {
+      background: var(--bg-input-focus);
+    }
+
+    .save-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* ============================================================
+       モード切替タブ
+       ============================================================ */
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mode-tab {
+      flex: 1;
+      height: 40px;
+      border-radius: 9999px;
+      border: 2px solid var(--green-dark);
+      background: var(--bg-card);
+      color: var(--green-muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 100ms ease;
+    }
+
+    .mode-tab.active {
+      background: var(--btn-b-grad);
+      color: var(--green-dark);
+      filter: drop-shadow(0 2px 0 var(--green-dark));
+    }
+
+    /* ============================================================
+       入力モード
+       ============================================================ */
+    .field-card {
+      background: var(--bg-card);
+      border: 2px solid var(--green-dark);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .field-label {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--green-dark);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .type-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--green-dark);
+      background: var(--bg-page);
+      color: var(--green-dark);
+      white-space: nowrap;
+    }
+
+    .field-input, .field-textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 2px solid var(--green-dark);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 15px;
+      color: var(--green-text);
+      font-weight: 600;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .field-input:focus, .field-textarea:focus {
+      background: var(--bg-input-focus);
+    }
+
+    .field-textarea {
+      min-height: 76px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .list-items-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-item-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .list-item-prefix {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--green-dark);
+      min-width: 18px;
+      text-align: center;
+    }
+
+    .list-item-suffix {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green-muted);
+      white-space: nowrap;
+    }
+
+    .list-item-row .field-input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+    }
+
+    .helper-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    .choice-chip {
+      border: 1.5px solid var(--green-dark);
+      background: var(--bg-page);
+      color: var(--green-dark);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice-chip:active {
+      background: #e9f01d;
+    }
+
+    /* ============================================================
+       編集モード（複数項目コピー＆文頭/文末貼付バー）
+       ============================================================ */
+    .edit-clipboard-bar {
+      background: var(--bg-card);
+      border: 2px solid var(--green-dark);
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .edit-clip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .edit-clip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .edit-card {
+      background: var(--bg-card-edit);
+      border: 2px dashed var(--green-dark);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .edit-card.selected {
+      border-style: solid;
+      background: #c8dbb9;
+      box-shadow: 0 0 0 2px #e9f01d inset;
+    }
+
+    .edit-card-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .edit-select-cb {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--green-dark);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .edit-order-badge {
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--green-dark);
+      color: #edf4e8;
+      border-radius: 6px;
+      padding: 2px 7px;
+      flex-shrink: 0;
+    }
+
+    .edit-label-input {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      background: var(--bg-input);
+      border: 2px solid var(--green-dark);
+      border-radius: 8px;
+      padding: 0 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--green-text);
+      outline: none;
+    }
+
+    .edit-type-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .edit-type-select {
+      height: 32px;
+      background: var(--bg-input);
+      border: 2px solid var(--green-dark);
+      border-radius: 8px;
+      color: var(--green-text);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 0 6px;
+    }
+
+    .edit-extra-input {
+      flex: 1;
+      min-width: 120px;
+      height: 32px;
+      background: var(--bg-input);
+      border: 1.5px solid var(--green-dark);
+      border-radius: 8px;
+      padding: 0 8px;
+      font-size: 12px;
+      color: var(--green-text);
+    }
+
+    .toggle-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--green-dark);
+      background: var(--bg-page);
+      color: var(--green-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toggle-pill input {
+      accent-color: var(--green-dark);
+      margin: 0;
+    }
+
+    .toggle-pill.on {
+      background: #e9f01d;
+      color: var(--green-dark);
+    }
+
+    .edit-bottom-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .edit-bottom-paste-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* ============================================================
+       リアルタイムプレビュー
+       ============================================================ */
+    .preview-panel {
+      background: var(--bg-card);
+      border: 2px solid var(--green-dark);
+      border-radius: 16px;
+      padding: 12px;
+      margin-top: 16px;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .preview-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    .preview-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .preview-box {
+      background: var(--bg-preview);
+      border: 2px solid var(--green-dark);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 120px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--green-text);
+      font-weight: 600;
+    }
+
+    /* ============================================================
+       モーダル共通
+       ============================================================ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 40, 12, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1500;
+      padding: 14px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-page);
+      border: 3px solid var(--green-dark);
+      border-radius: 20px;
+      padding: 16px;
+      filter: drop-shadow(0 6px 0 var(--green-dark));
+    }
+
+    /* QRモーダル専用：上部タイトル＆下部ボタン固定、中央リストのみ縦スクロール */
+    .qr-modal-card {
+      display: flex;
+      flex-direction: column;
+      max-height: 88vh;
+      overflow: hidden;
+      padding: 14px;
+    }
+
+    .qr-modal-footer {
+      flex-shrink: 0;
+      padding-top: 10px;
+      border-top: 2px dashed rgba(15, 115, 20, 0.3);
+      background: var(--bg-page);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--green-dark);
+      margin: 0 0 8px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    /* ============================================================
+       QRコード分割表示エリア（エリア内スクロール）
+       ============================================================ */
+    .qr-list {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+      padding: 4px 2px 10px;
+      margin: 0;
+    }
+
+    .qr-item {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 100ms ease, border-color 100ms ease;
+      flex-shrink: 0;
+    }
+
+    .qr-item.active {
+      border: 4px solid #0284c7;
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.25);
+    }
+
+    .qr-item.inactive {
+      border: 2px dashed #7a9474;
+    }
+
+    .qr-item-meta {
+      font-size: 12px;
+      font-weight: 700;
+      color: #2d5e30;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qr-canvas-wrap {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+      max-width: 100%;
+    }
+
+    .qr-canvas-wrap > img,
+    .qr-canvas-wrap > svg {
+      max-width: 240px;
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .qr-item.inactive .qr-canvas-wrap > img,
+    .qr-item.inactive .qr-canvas-wrap > svg {
+      opacity: 0.42;
+      filter: grayscale(100%);
+    }
+
+    /* 緑色の邪魔図形オーバーレイ */
+    .qr-blocker {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .qr-blocker svg {
+      width: 100%;
+      height: 100%;
+      max-width: 240px;
+      max-height: 240px;
+      display: block;
+    }
+
+    .qr-error-msg {
+      color: #b91c1c;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 16px 8px;
+      background: #fee2e2;
+      border-radius: 10px;
+      border: 1.5px solid #ef4444;
+    }
+
+    .qr-stats {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green-muted);
+      margin-bottom: 6px;
+    }
+
+    .qr-split-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .qr-split-btn {
+      height: 34px;
+      border-radius: 8px;
+      border: 2px solid var(--green-dark);
+      background: var(--bg-card);
+      color: var(--green-text);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+
+    .qr-split-btn.active {
+      background: var(--btn-a-grad);
+      color: var(--green-dark);
+    }
+
+    .qr-help-text {
+      font-size: 11px;
+      color: var(--green-muted);
+      text-align: center;
+      line-height: 1.45;
+      margin: 0 0 10px;
+      font-weight: 600;
+    }
+
+    /* ミニカレンダー */
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-weight: 800;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--green-muted);
+      padding-bottom: 2px;
+    }
+
+    .cal-day {
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid var(--green-dark);
+      background: var(--bg-card);
+      color: var(--green-text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .cal-day.empty {
+      border: none;
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-day.selected {
+      background: var(--btn-a-grad);
+      color: var(--green-dark);
+    }
+
+    /* アナログ時計風タップ式ピッカー */
+    .time-mode-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .time-display {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+      background: var(--bg-input);
+      border: 2px solid var(--green-dark);
+      border-radius: 12px;
+      padding: 6px;
+      margin-bottom: 10px;
+      color: var(--green-dark);
+    }
+
+    .clock-step-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .clock-face {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--green-dark);
+    }
+
+    .clock-center {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-dark);
+      transform: translate(-50%, -50%);
+    }
+
+    .clock-btn {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.5px solid var(--green-dark);
+      background: var(--bg-page);
+      color: var(--green-text);
+      font-size: 12px;
+      font-weight: 800;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .clock-btn.active {
+      background: var(--btn-a-grad);
+      color: var(--green-dark);
+    }
+
+    .clock-inner-btn {
+      width: 28px;
+      height: 28px;
+      font-size: 10px;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--green-dark);
+      color: #e9f01d;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+      border: 2px solid #e9f01d;
+      z-index: 2000;
+      opacity: 0;
+      transition: all 220ms ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- 左ドロワー（上部タイル：メニュー類 / 下部タイル：保存一覧） -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer-panel" id="drawerPanel" aria-label="メニューと保存済みフォーム">
+    <div class="drawer-header">
+      <span class="drawer-title">TeikeiLab メニュー</span>
+      <button type="button" class="btn-icon" id="btnCloseDrawer" aria-label="閉じる">×</button>
+    </div>
+
+    <!-- 上部タイル：メニュー類（今後ここに追加） -->
+    <div class="drawer-tile drawer-tile-menu">
+      <div class="drawer-tile-label">データ管理・メニュー</div>
+      <div class="drawer-menu-grid">
+        <button type="button" class="btn-b btn-sm" id="btnExportJson" style="height:36px;">JSON書き出し</button>
+        <button type="button" class="btn-a btn-sm" id="btnImportJson" style="height:36px;">JSON読み込み</button>
+      </div>
+      <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+    </div>
+
+    <!-- 下部タイル：保存済みフォーム一覧 -->
+    <div class="drawer-tile drawer-tile-list">
+      <div class="drawer-tile-label">保存済みフォーム</div>
+      <div class="drawer-list" id="drawerList"></div>
+    </div>
+  </aside>
+
+  <div class="app-container">
+    <div class="app-brand-bar">
+      <span class="app-brand-title">TeikeiLab_v4.6</span>
+    </div>
+
+    <!-- トップエリア：☰ ＋ 呼出元 ＋ 一括クリア / タイトル欄 / 保存ボタン -->
+    <div class="top-panel">
+      <div class="top-nav-row">
+        <button type="button" class="btn-icon" id="btnOpenDrawer" aria-label="メニューを開く">☰</button>
+        <span class="loaded-title-badge" id="loadedOriginLabel">読込中...</span>
+        <button type="button" class="btn-danger btn-sm" id="btnBulkClear">一括クリア</button>
+      </div>
+
+      <div class="title-input-row">
+        <label class="title-input-label" for="templateTitleInput">現在のタイトル（編集・保存用）</label>
+        <input type="text" class="title-main-input" id="templateTitleInput" placeholder="タイトル未設定" />
+      </div>
+
+      <div class="save-actions">
+        <button type="button" class="btn-b" id="btnOverwriteSave">上書き保存</button>
+        <button type="button" class="btn-b" id="btnSaveAsNew">新規保存</button>
+      </div>
+    </div>
+
+    <!-- モード切替 -->
+    <div class="mode-tabs">
+      <button type="button" class="mode-tab active" id="tabInputMode">📝 入力モード</button>
+      <button type="button" class="mode-tab" id="tabEditMode">⚙️ フォーム編集</button>
+    </div>
+
+    <!-- 入力モード -->
+    <div id="inputModeView">
+      <div id="inputFieldsContainer"></div>
+    </div>
+
+    <!-- 編集モード -->
+    <div id="editModeView" class="hidden">
+      <div class="edit-clipboard-bar">
+        <div class="edit-clip-row">
+          <div class="edit-clip-group">
+            <button type="button" class="btn-neutral btn-sm" id="btnSelectAllFields">全選択</button>
+            <button type="button" class="btn-neutral btn-sm" id="btnUnselectAllFields">全解除</button>
+          </div>
+          <button type="button" class="btn-b btn-sm" id="btnCopySelectedFields">選択項目をコピー (0)</button>
+        </div>
+        <div class="edit-clip-row">
+          <button type="button" class="btn-a btn-sm" id="btnPasteTopStart" style="flex:1;height:34px;font-size:12px;">文頭貼付 (0)</button>
+          <button type="button" class="btn-a btn-sm" id="btnPasteTopEnd" style="flex:1;height:34px;font-size:12px;">文末貼付 (0)</button>
+        </div>
+      </div>
+
+      <div id="editFieldsContainer"></div>
+
+      <div class="edit-bottom-actions">
+        <button type="button" class="btn-b" id="btnAddField" style="width: 100%;">＋ 項目を追加する</button>
+        <div class="edit-bottom-paste-row">
+          <button type="button" class="btn-a" id="btnPasteBottomStart" style="height:40px;font-size:13px;">文頭貼付 (0)</button>
+          <button type="button" class="btn-a" id="btnPasteBottomEnd" style="height:40px;font-size:13px;">文末貼付 (0)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- リアルタイムプレビュー -->
+    <div class="preview-panel">
+      <div class="preview-header">
+        <span class="preview-title">完成プレビュー</span>
+        <div class="preview-actions">
+          <button type="button" class="btn-b" id="btnOpenQr">QRコード</button>
+          <button type="button" class="btn-a" id="btnCopyPreview">コピー</button>
+        </div>
+      </div>
+      <div class="preview-box" id="previewBox"></div>
+    </div>
+  </div>
+
+  <!-- QRコード表示モーダル（中央スクロール・下部ボタン固定） -->
+  <div class="modal-overlay" id="qrModal">
+    <div class="modal-card qr-modal-card">
+      <h3 class="modal-title">本文をQRコードで渡す</h3>
+      <div class="qr-list" id="qrList"></div>
+      <div class="qr-modal-footer">
+        <div class="qr-stats" id="qrStats"></div>
+        <div class="qr-split-bar" id="qrSplitBar">
+          <button type="button" class="qr-split-btn active" data-split="1">分割なし</button>
+          <button type="button" class="qr-split-btn" data-split="2">2分割</button>
+          <button type="button" class="qr-split-btn" data-split="3">3分割</button>
+          <button type="button" class="qr-split-btn" data-split="4">4分割</button>
+          <button type="button" class="qr-split-btn" data-split="5">5分割</button>
+        </div>
+        <p class="qr-help-text" id="qrHelpText"></p>
+        <button type="button" class="btn-neutral" id="qrCloseBtn" style="width: 100%; height: 42px;">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 日付カレンダーモーダル -->
+  <div class="modal-overlay" id="dateModal">
+    <div class="modal-card">
+      <h3 class="modal-title">📅 日付をタップで選択</h3>
+      <div class="cal-header">
+        <button type="button" class="btn-icon" id="calPrevMonth">◀</button>
+        <span id="calMonthLabel"></span>
+        <button type="button" class="btn-icon" id="calNextMonth">▶</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-neutral" id="calCancel">キャンセル</button>
+        <button type="button" class="btn-a" id="calConfirm">挿入する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- アナログ時計風 時間ピッカーモーダル -->
+  <div class="modal-overlay" id="timeModal">
+    <div class="modal-card">
+      <h3 class="modal-title">⏰ 時と分をタップで選択</h3>
+      <div class="time-mode-tabs">
+        <button type="button" class="mode-tab active" id="timeModeSingle" style="height:32px;font-size:12px;">開始のみ</button>
+        <button type="button" class="mode-tab" id="timeModeRange" style="height:32px;font-size:12px;">開始〜終了</button>
+      </div>
+      <div class="time-display" id="timeDisplay">13:00</div>
+      <div class="clock-step-tabs" id="timeTargetTabs">
+        <button type="button" class="btn-neutral btn-sm" id="btnPickStart">開始</button>
+        <button type="button" class="btn-neutral btn-sm hidden" id="btnPickEnd">終了</button>
+        <button type="button" class="btn-neutral btn-sm" id="btnPickHour">時</button>
+        <button type="button" class="btn-neutral btn-sm" id="btnPickMinute">分</button>
+      </div>
+      <div class="clock-face" id="clockFace">
+        <div class="clock-center"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-neutral" id="timeCancel">キャンセル</button>
+        <button type="button" class="btn-a" id="timeConfirm">挿入する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 汎用確認モーダル -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-card">
+      <h3 class="modal-title" id="confirmTitle">確認</h3>
+      <p id="confirmMessage" style="margin:0;text-align:center;font-size:14px;font-weight:600;"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-neutral" id="confirmCancel">キャンセル</button>
+        <button type="button" class="btn-danger" id="confirmOk">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">コピーしました！</div>
+
+  <script>
+    const STORAGE_KEY = "mail_helper_templates_v2";
+    const CLIPBOARD_KEY = "teikeilab_field_clipboard_v1";
+
+    const TYPE_LABELS = {
+      text: "自由テキスト",
+      names: "名前リスト(敬称自動)",
+      bullets: "箇条書き(・自動)",
+      date: "日付(カレンダー)",
+      time: "時間(時計)",
+      datetime: "日付＋時間",
+      choice: "選択肢チップ",
+      amount: "金額(カンマ自動)"
+    };
+
+    const DOW_JP = ["日", "月", "火", "水", "木", "金", "土"];
+
+    function uid() {
+      return "id_" + Math.random().toString(36).slice(2, 9);
+    }
+
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function createInitialTemplates() {
+      return [
+        {
+          id: "tpl_invite",
+          title: "業務誘い日程確認メール",
+          fields: [
+            {
+              id: uid(),
+              label: "宛先メンバー",
+              type: "names",
+              value: "",
+              items: ["佐藤", "山田", "鈴木"],
+              honorific: "さん",
+              includeLabel: false,
+              addBlankLine: true,
+              addDivider: false
+            },
+            {
+              id: uid(),
+              label: "挨拶",
+              type: "text",
+              value: "お疲れ様です。\n以下の業務について、ご都合はいかがでしょうか？",
+              includeLabel: false,
+              addBlankLine: true,
+              addDivider: true
+            },
+            {
+              id: uid(),
+              label: "対象業務",
+              type: "bullets",
+              value: "",
+              items: ["店舗サーバー定期洗浄", "動作チェック"],
+              includeLabel: true,
+              addBlankLine: true,
+              addDivider: false
+            },
+            {
+              id: uid(),
+              label: "候補日",
+              type: "datetime",
+              value: "2026年12月22日(火) 13:00〜15:00",
+              includeLabel: true,
+              addBlankLine: true,
+              addDivider: true
+            },
+            {
+              id: uid(),
+              label: "結び",
+              type: "text",
+              value: "ご都合の良い日時をご返信いただけますと幸いです。\nよろしくお願いいたします。",
+              includeLabel: false,
+              addBlankLine: false,
+              addDivider: false
+            }
+          ]
+        },
+        {
+          id: "tpl_confirm",
+          title: "日程確定メール",
+          fields: [
+            {
+              id: uid(),
+              label: "宛先メンバー",
+              type: "names",
+              value: "",
+              items: ["佐藤", "山田"],
+              honorific: "さん",
+              includeLabel: false,
+              addBlankLine: true,
+              addDivider: false
+            },
+            {
+              id: uid(),
+              label: "挨拶",
+              type: "text",
+              value: "お疲れ様です。\n日程調整ありがとうございました。下記にて確定します。",
+              includeLabel: false,
+              addBlankLine: true,
+              addDivider: true
+            },
+            {
+              id: uid(),
+              label: "確定日時",
+              type: "datetime",
+              value: "2026年12月24日(木) 14:00〜16:00(延長可能性あります)",
+              includeLabel: true,
+              addBlankLine: false,
+              addDivider: false
+            },
+            {
+              id: uid(),
+              label: "実施形式",
+              type: "choice",
+              value: "現地集合",
+              options: "現地集合, オンライン, 別途連絡",
+              includeLabel: true,
+              addBlankLine: false,
+              addDivider: false
+            },
+            {
+              id: uid(),
+              label: "店名",
+              type: "text",
+              value: "サンプル酒場 新座店",
+              includeLabel: true,
+              addBlankLine: false,
+              addDivider: false
+            },
+            {
+              id: uid(),
+              label: "住所",
+              type: "text",
+              value: "埼玉県新座市野火止1-1-1",
+              includeLabel: true,
+              addBlankLine: true,
+              addDivider: true
+            },
+            {
+              id: uid(),
+              label: "備考",
+              type: "text",
+              value: "当日はよろしくお願いいたします。",
+              includeLabel: true,
+              addBlankLine: false,
+              addDivider: false
+            }
+          ]
+        }
+      ];
+    }
+
+    let templates = [];
+    let currentTemplateId = null;
+    let workingTemplate = null;
+    let currentMode = "input";
+    let selectedFieldIds = new Set();
+    let copiedFieldsClipboard = [];
+    let openKebabId = null;
+
+    // DOM参照
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const drawerPanel = document.getElementById("drawerPanel");
+    const drawerList = document.getElementById("drawerList");
+    const jsonFileInput = document.getElementById("jsonFileInput");
+    const loadedOriginLabel = document.getElementById("loadedOriginLabel");
+    const templateTitleInput = document.getElementById("templateTitleInput");
+    const btnOverwriteSave = document.getElementById("btnOverwriteSave");
+    const inputFieldsContainer = document.getElementById("inputFieldsContainer");
+    const editFieldsContainer = document.getElementById("editFieldsContainer");
+    const inputModeView = document.getElementById("inputModeView");
+    const editModeView = document.getElementById("editModeView");
+    const previewBox = document.getElementById("previewBox");
+    const tabInputMode = document.getElementById("tabInputMode");
+    const tabEditMode = document.getElementById("tabEditMode");
+    const toastEl = document.getElementById("toast");
+
+    function loadStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            templates = parsed;
+          }
+        }
+      } catch (e) {}
+
+      if (templates.length === 0) {
+        templates = createInitialTemplates();
+        saveStorage();
+      }
+
+      try {
+        const clipRaw = localStorage.getItem(CLIPBOARD_KEY);
+        if (clipRaw) {
+          const parsedClip = JSON.parse(clipRaw);
+          if (Array.isArray(parsedClip)) {
+            copiedFieldsClipboard = parsedClip;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(templates));
+    }
+
+    function saveClipboard() {
+      localStorage.setItem(CLIPBOARD_KEY, JSON.stringify(copiedFieldsClipboard));
+    }
+
+    function cloneTemplate(tpl) {
+      return JSON.parse(JSON.stringify(tpl));
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 1800);
+    }
+
+    function openConfirm(title, message, onOk) {
+      const modal = document.getElementById("confirmModal");
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmMessage").textContent = message;
+      modal.classList.add("open");
+
+      const okBtn = document.getElementById("confirmOk");
+      const cancelBtn = document.getElementById("confirmCancel");
+
+      const cleanup = () => {
+        modal.classList.remove("open");
+        okBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      okBtn.onclick = () => {
+        cleanup();
+        onOk();
+      };
+      cancelBtn.onclick = cleanup;
+    }
+
+    // ============================================================
+    // JSON書き出し / 読み込み
+    // ============================================================
+    // ============================================================
+    // JSON書き出し / 読み込み
+    // ============================================================
+
+    // ============================================================
+    // JSON書き出し / 読み込み
+    // MEMO-Q v3.6.0 のファイル処理をそのまま採用
+    // ============================================================
+
+    // MEMO-Qと同一のダウンロード関数
+    function downloadTextFile(filename, text) {
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    // MEMO-Qと同一のファイル名用タイムスタンプ
+    function fileStamp() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+    }
+
+    document.getElementById("btnExportJson").onclick = () => {
+      const payload = {
+        app: "TeikeiLab",
+        version: "4.6",
+        exportedAt: new Date().toISOString(),
+        templates: templates
+      };
+
+      try {
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const fileName = `TeikeiLab_Backup_${fileStamp()}.json`;
+        downloadTextFile(fileName, jsonStr);
+        // MEMO-Qと同じく、ダウンロード開始後にファイル名を含む完了アラートを表示
+        alert(`バックアップを書き出しました（フォーム${templates.length}件）。\nファイル名: ${fileName}\n（端末の「ダウンロード」フォルダに保存されます）`);
+      } catch (err) {
+        console.error("JSON書き出しエラー:", err);
+        alert("JSONの書き出しに失敗しました。");
+      }
+    };
+
+    document.getElementById("btnImportJson").onclick = () => {
+      jsonFileInput.value = "";
+      jsonFileInput.click();
+    };
+
+    // MEMO-Qと同じFileReader.readAsText(file, 'utf-8')方式
+    jsonFileInput.onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onerror = () => alert("JSONファイルを読み込めませんでした。");
+      reader.onload = () => {
+        try {
+          // MEMO-Qと同じく、読み込んだUTF-8テキストからBOMを除去
+          const jsonText = String(reader.result).replace(/^\uFEFF/, "");
+          const parsed = JSON.parse(jsonText);
+          const importedList = Array.isArray(parsed)
+            ? parsed
+            : (parsed && Array.isArray(parsed.templates) ? parsed.templates : null);
+
+          if (!importedList || importedList.length === 0) {
+            alert("有効なフォームデータが見つかりませんでした。");
+            return;
+          }
+
+          // 置換文字は除去せず、件数を知らせて利用者が判断できるようにする
+          const replacementCount = (jsonText.match(/\uFFFD/g) || []).length;
+          let confirmMessage = `ファイル名: ${file.name}\nサイズ: ${(file.size / 1024).toFixed(1)} KB\n\n${importedList.length}件のフォームを読み込みます。現在の保存済み一覧を上書きしますか？`;
+          if (replacementCount > 0) {
+            confirmMessage += `\n\n注意：「�」が${replacementCount}箇所含まれています。該当部分の文字が元の内容と異なる可能性があります。ほかのデータは読み込める見込みです。`;
+          }
+
+          openConfirm(
+            "JSON読み込み",
+            confirmMessage,
+            () => {
+              templates = importedList;
+              saveStorage();
+              loadTemplateById(templates[0].id);
+              renderDrawerList();
+              showToast(`${templates.length}件のフォームを読み込みました！`);
+            }
+          );
+        } catch (err) {
+          console.error("JSON読み込みエラー:", err);
+          alert("JSONファイルの形式が正しくありません。");
+        } finally {
+          jsonFileInput.value = "";
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    };
+
+    // ============================================================
+    // 左ドロワー制御
+    // ============================================================
+    function openDrawer() {
+      openKebabId = null;
+      renderDrawerList();
+      drawerBackdrop.classList.add("open");
+      drawerPanel.classList.add("open");
+    }
+
+    function closeDrawer() {
+      openKebabId = null;
+      drawerBackdrop.classList.remove("open");
+      drawerPanel.classList.remove("open");
+    }
+
+    function renderHeaderState() {
+      const origin = templates.find(t => t.id === currentTemplateId);
+      if (origin) {
+        loadedOriginLabel.textContent = `呼出元: ${origin.title}`;
+        btnOverwriteSave.disabled = false;
+        templateTitleInput.classList.remove("unsaved-draft");
+      } else {
+        loadedOriginLabel.textContent = "編集中（未保存）";
+        btnOverwriteSave.disabled = true;
+        templateTitleInput.classList.add("unsaved-draft");
+      }
+    }
+
+    function renderDrawerList() {
+      drawerList.innerHTML = "";
+      templates.forEach(tpl => {
+        const item = document.createElement("div");
+        item.className = "drawer-item" + (tpl.id === currentTemplateId ? " active" : "");
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "drawer-item-title";
+        titleSpan.textContent = tpl.title || "(無題)";
+        item.appendChild(titleSpan);
+
+        const kebabBtn = document.createElement("button");
+        kebabBtn.type = "button";
+        kebabBtn.className = "drawer-kebab-btn";
+        kebabBtn.textContent = "⋮";
+        kebabBtn.setAttribute("aria-label", "メニュー");
+        kebabBtn.onclick = (e) => {
+          e.stopPropagation();
+          openKebabId = openKebabId === tpl.id ? null : tpl.id;
+          renderDrawerList();
+        };
+        item.appendChild(kebabBtn);
+
+        if (openKebabId === tpl.id) {
+          const menu = document.createElement("div");
+          menu.className = "kebab-menu";
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "kebab-menu-item";
+          delBtn.textContent = "🗑 削除する";
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            openKebabId = null;
+            if (templates.length <= 1) {
+              showToast("最後の1件は削除できません");
+              renderDrawerList();
+              return;
+            }
+            openConfirm("フォーム削除", `「${tpl.title}」を削除しますか？`, () => {
+              templates = templates.filter(t => t.id !== tpl.id);
+              saveStorage();
+              if (currentTemplateId === tpl.id) {
+                loadTemplateById(templates[0].id);
+              }
+              renderDrawerList();
+              showToast("削除しました");
+            });
+          };
+          menu.appendChild(delBtn);
+          item.appendChild(menu);
+        }
+
+        item.onclick = () => {
+          if (openKebabId) {
+            openKebabId = null;
+            renderDrawerList();
+            return;
+          }
+          loadTemplateById(tpl.id);
+          closeDrawer();
+          showToast(`「${tpl.title}」を開きました`);
+        };
+
+        drawerList.appendChild(item);
+      });
+    }
+
+    document.getElementById("btnOpenDrawer").onclick = openDrawer;
+    document.getElementById("btnCloseDrawer").onclick = closeDrawer;
+    drawerBackdrop.onclick = closeDrawer;
+
+    function loadTemplateById(id) {
+      const found = templates.find(t => t.id === id);
+      if (!found) return;
+      currentTemplateId = found.id;
+      workingTemplate = cloneTemplate(found);
+      selectedFieldIds.clear();
+      templateTitleInput.value = workingTemplate.title;
+      renderAll();
+    }
+
+    function updateClipboardButtons() {
+      const selCount = selectedFieldIds.size;
+      const clipCount = copiedFieldsClipboard.length;
+
+      const copyBtn = document.getElementById("btnCopySelectedFields");
+      copyBtn.textContent = `選択項目をコピー (${selCount})`;
+      copyBtn.disabled = selCount === 0;
+
+      const pasteButtons = [
+        { id: "btnPasteTopStart", label: `文頭貼付 (${clipCount})` },
+        { id: "btnPasteTopEnd", label: `文末貼付 (${clipCount})` },
+        { id: "btnPasteBottomStart", label: `文頭貼付 (${clipCount})` },
+        { id: "btnPasteBottomEnd", label: `文末貼付 (${clipCount})` }
+      ];
+      pasteButtons.forEach(({ id, label }) => {
+        const el = document.getElementById(id);
+        el.textContent = label;
+        el.disabled = clipCount === 0;
+      });
+    }
+
+    function pasteCopiedFields(position) {
+      if (copiedFieldsClipboard.length === 0) return;
+      const clones = copiedFieldsClipboard.map(f => {
+        const c = JSON.parse(JSON.stringify(f));
+        c.id = uid();
+        return c;
+      });
+      if (position === "start") {
+        workingTemplate.fields.unshift(...clones);
+        showToast(`${clones.length}件を文頭に貼り付けました`);
+      } else {
+        workingTemplate.fields.push(...clones);
+        showToast(`${clones.length}件を文末に貼り付けました`);
+      }
+      renderEditMode();
+      renderPreview();
+    }
+
+    function formatAmount(val) {
+      const trimmed = (val || "").trim();
+      if (!trimmed) return "";
+      const numOnly = trimmed.replace(/,/g, "").replace(/円$/, "");
+      if (/^\d+$/.test(numOnly)) {
+        return Number(numOnly).toLocaleString("ja-JP") + "円";
+      }
+      return trimmed;
+    }
+
+    function buildPreviewText() {
+      if (!workingTemplate) return "";
+      const blocks = [];
+
+      workingTemplate.fields.forEach(field => {
+        let content = "";
+
+        if (field.type === "names") {
+          const hon = field.honorific !== undefined ? field.honorific : "さん";
+          const list = (field.items || []).map(v => v.trim()).filter(Boolean);
+          if (list.length > 0) {
+            content = list.map(name => `${name}${hon}`).join("\n");
+          }
+        } else if (field.type === "bullets") {
+          const list = (field.items || []).map(v => v.trim()).filter(Boolean);
+          if (list.length > 0) {
+            content = list.map(item => `・${item}`).join("\n");
+          }
+        } else if (field.type === "amount") {
+          content = formatAmount(field.value);
+        } else {
+          content = (field.value || "").trim();
+        }
+
+        if (!content) return;
+
+        let block = "";
+        if (field.includeLabel && field.label.trim()) {
+          if (content.includes("\n")) {
+            block = `${field.label}：\n${content}`;
+          } else {
+            block = `${field.label}：${content}`;
+          }
+        } else {
+          block = content;
+        }
+
+        blocks.push({ text: block, addBlankLine: field.addBlankLine, addDivider: field.addDivider });
+      });
+
+      let result = "";
+      blocks.forEach((b, idx) => {
+        result += b.text;
+        const isLast = idx === blocks.length - 1;
+        if (b.addDivider) {
+          result += "\n----------------\n";
+          if (b.addBlankLine && !isLast) result += "\n";
+        } else if (!isLast) {
+          result += b.addBlankLine ? "\n\n" : "\n";
+        }
+      });
+
+      return result.trimEnd();
+    }
+
+    function renderPreview() {
+      previewBox.textContent = buildPreviewText() || "（ここに入力内容の完成文が表示されます）";
+    }
+
+    function renderInputMode() {
+      inputFieldsContainer.innerHTML = "";
+      workingTemplate.fields.forEach((field) => {
+        const card = document.createElement("div");
+        card.className = "field-card";
+
+        const header = document.createElement("div");
+        header.className = "field-header";
+        header.innerHTML = `
+          <span class="field-label">
+            ${escapeHtml(field.label || "(項目名なし)")}
+            <span class="type-pill">${TYPE_LABELS[field.type] || "自由"}</span>
+          </span>
+        `;
+        card.appendChild(header);
+
+        if (field.type === "names" || field.type === "bullets") {
+          if (!Array.isArray(field.items)) field.items = [""];
+          const wrap = document.createElement("div");
+          wrap.className = "list-items-wrap";
+
+          field.items.forEach((itemVal, iIdx) => {
+            const row = document.createElement("div");
+            row.className = "list-item-row";
+
+            if (field.type === "bullets") {
+              const pref = document.createElement("span");
+              pref.className = "list-item-prefix";
+              pref.textContent = "・";
+              row.appendChild(pref);
+            }
+
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.className = "field-input";
+            inp.value = itemVal;
+            inp.placeholder = field.type === "names" ? "苗字・名前（敬称不要）" : "内容を入力";
+            inp.oninput = (e) => {
+              field.items[iIdx] = e.target.value;
+              renderPreview();
+            };
+            row.appendChild(inp);
+
+            if (field.type === "names") {
+              const suf = document.createElement("span");
+              suf.className = "list-item-suffix";
+              suf.textContent = field.honorific !== undefined ? field.honorific : "さん";
+              row.appendChild(suf);
+            }
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn-icon";
+            delBtn.textContent = "×";
+            delBtn.onclick = () => {
+              if (field.items.length <= 1) {
+                field.items[0] = "";
+              } else {
+                field.items.splice(iIdx, 1);
+              }
+              renderInputMode();
+              renderPreview();
+            };
+            row.appendChild(delBtn);
+
+            wrap.appendChild(row);
+          });
+
+          card.appendChild(wrap);
+
+          const helper = document.createElement("div");
+          helper.className = "helper-bar";
+          const addBtn = document.createElement("button");
+          addBtn.type = "button";
+          addBtn.className = "btn-neutral btn-sm";
+          addBtn.textContent = field.type === "names" ? "＋ 名前を追加" : "＋ 行を追加";
+          addBtn.onclick = () => {
+            field.items.push("");
+            renderInputMode();
+          };
+          helper.appendChild(addBtn);
+          card.appendChild(helper);
+
+        } else if (field.type === "text") {
+          const ta = document.createElement("textarea");
+          ta.className = "field-textarea";
+          ta.value = field.value || "";
+          ta.placeholder = `${field.label}を入力`;
+          ta.oninput = (e) => {
+            field.value = e.target.value;
+            renderPreview();
+          };
+          card.appendChild(ta);
+
+        } else if (field.type === "amount") {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.inputMode = "numeric";
+          inp.className = "field-input";
+          inp.value = field.value || "";
+          inp.placeholder = "例：3000（自動で 3,000円）";
+          inp.oninput = (e) => {
+            field.value = e.target.value;
+            renderPreview();
+          };
+          card.appendChild(inp);
+
+        } else {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "field-input";
+          inp.value = field.value || "";
+          inp.placeholder = `${field.label}を入力（下のボタンで補助挿入可）`;
+          inp.oninput = (e) => {
+            field.value = e.target.value;
+            renderPreview();
+          };
+          card.appendChild(inp);
+
+          const helper = document.createElement("div");
+          helper.className = "helper-bar";
+
+          if (field.type === "date" || field.type === "datetime") {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-b btn-sm";
+            btn.textContent = "📅 カレンダー挿入";
+            btn.onclick = () => openDateModal(field, inp);
+            helper.appendChild(btn);
+          }
+
+          if (field.type === "time" || field.type === "datetime") {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-b btn-sm";
+            btn.textContent = "⏰ 時計で時間挿入";
+            btn.onclick = () => openTimeModal(field, inp);
+            helper.appendChild(btn);
+          }
+
+          if (field.type === "choice") {
+            const opts = (field.options || "現地集合, オンライン, 別途連絡")
+              .split(",")
+              .map(s => s.trim())
+              .filter(Boolean);
+            opts.forEach(optText => {
+              const chip = document.createElement("button");
+              chip.type = "button";
+              chip.className = "choice-chip";
+              chip.textContent = optText;
+              chip.onclick = () => {
+                field.value = optText;
+                inp.value = optText;
+                renderPreview();
+              };
+              helper.appendChild(chip);
+            });
+          }
+
+          card.appendChild(helper);
+        }
+
+        inputFieldsContainer.appendChild(card);
+      });
+    }
+
+    function renderEditMode() {
+      editFieldsContainer.innerHTML = "";
+      workingTemplate.fields.forEach((field, idx) => {
+        const isSelected = selectedFieldIds.has(field.id);
+        const card = document.createElement("div");
+        card.className = "edit-card" + (isSelected ? " selected" : "");
+
+        const top = document.createElement("div");
+        top.className = "edit-card-top";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "edit-select-cb";
+        cb.checked = isSelected;
+        cb.title = "コピー用に選択";
+        cb.onchange = (e) => {
+          if (e.target.checked) {
+            selectedFieldIds.add(field.id);
+            card.classList.add("selected");
+          } else {
+            selectedFieldIds.delete(field.id);
+            card.classList.remove("selected");
+          }
+          updateClipboardButtons();
+        };
+        top.appendChild(cb);
+
+        const badge = document.createElement("span");
+        badge.className = "edit-order-badge";
+        badge.textContent = idx + 1;
+        top.appendChild(badge);
+
+        const labelInp = document.createElement("input");
+        labelInp.type = "text";
+        labelInp.className = "edit-label-input";
+        labelInp.value = field.label;
+        labelInp.placeholder = "項目タイトル";
+        labelInp.oninput = (e) => {
+          field.label = e.target.value;
+          renderPreview();
+        };
+        top.appendChild(labelInp);
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "btn-icon";
+        upBtn.textContent = "▲";
+        upBtn.disabled = idx === 0;
+        upBtn.onclick = () => {
+          if (idx > 0) {
+            const tmp = workingTemplate.fields[idx - 1];
+            workingTemplate.fields[idx - 1] = workingTemplate.fields[idx];
+            workingTemplate.fields[idx] = tmp;
+            renderEditMode();
+            renderPreview();
+          }
+        };
+        top.appendChild(upBtn);
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "btn-icon";
+        downBtn.textContent = "▼";
+        downBtn.disabled = idx === workingTemplate.fields.length - 1;
+        downBtn.onclick = () => {
+          if (idx < workingTemplate.fields.length - 1) {
+            const tmp = workingTemplate.fields[idx + 1];
+            workingTemplate.fields[idx + 1] = workingTemplate.fields[idx];
+            workingTemplate.fields[idx] = tmp;
+            renderEditMode();
+            renderPreview();
+          }
+        };
+        top.appendChild(downBtn);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-danger btn-sm";
+        delBtn.textContent = "削除";
+        delBtn.onclick = () => {
+          selectedFieldIds.delete(field.id);
+          workingTemplate.fields.splice(idx, 1);
+          renderEditMode();
+          renderPreview();
+        };
+        top.appendChild(delBtn);
+
+        card.appendChild(top);
+
+        const typeRow = document.createElement("div");
+        typeRow.className = "edit-type-row";
+
+        const typeSelect = document.createElement("select");
+        typeSelect.className = "edit-type-select";
+        Object.entries(TYPE_LABELS).forEach(([val, txt]) => {
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = txt;
+          if (field.type === val) opt.selected = true;
+          typeSelect.appendChild(opt);
+        });
+        typeSelect.onchange = (e) => {
+          field.type = e.target.value;
+          if ((field.type === "names" || field.type === "bullets") && !Array.isArray(field.items)) {
+            field.items = field.value ? [field.value] : [""];
+          }
+          if (field.type === "names" && field.honorific === undefined) {
+            field.honorific = "さん";
+          }
+          if (field.type === "choice" && !field.options) {
+            field.options = "現地集合, オンライン, 別途連絡";
+          }
+          renderEditMode();
+          renderPreview();
+        };
+        typeRow.appendChild(typeSelect);
+
+        if (field.type === "names") {
+          const honInp = document.createElement("input");
+          honInp.type = "text";
+          honInp.className = "edit-extra-input";
+          honInp.style.maxWidth = "90px";
+          honInp.value = field.honorific !== undefined ? field.honorific : "さん";
+          honInp.placeholder = "敬称(さん等)";
+          honInp.oninput = (e) => {
+            field.honorific = e.target.value;
+            renderPreview();
+          };
+          typeRow.appendChild(honInp);
+        }
+
+        if (field.type === "choice") {
+          const optInp = document.createElement("input");
+          optInp.type = "text";
+          optInp.className = "edit-extra-input";
+          optInp.value = field.options || "";
+          optInp.placeholder = "カンマ区切り(例: 現地, オンライン)";
+          optInp.oninput = (e) => {
+            field.options = e.target.value;
+          };
+          typeRow.appendChild(optInp);
+        }
+
+        card.appendChild(typeRow);
+
+        const toggles = document.createElement("div");
+        toggles.className = "toggle-grid";
+
+        const makeToggle = (prop, labelText) => {
+          const lbl = document.createElement("label");
+          lbl.className = "toggle-pill" + (field[prop] ? " on" : "");
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = !!field[prop];
+          cb.onchange = (e) => {
+            field[prop] = e.target.checked;
+            lbl.className = "toggle-pill" + (field[prop] ? " on" : "");
+            renderPreview();
+          };
+          lbl.appendChild(cb);
+          lbl.appendChild(document.createTextNode(labelText));
+          return lbl;
+        };
+
+        toggles.appendChild(makeToggle("includeLabel", "タイトル出力"));
+        toggles.appendChild(makeToggle("addBlankLine", "後ろに空き行"));
+        toggles.appendChild(makeToggle("addDivider", "後ろに水平線"));
+        card.appendChild(toggles);
+
+        editFieldsContainer.appendChild(card);
+      });
+
+      updateClipboardButtons();
+    }
+
+    function renderAll() {
+      renderHeaderState();
+      if (currentMode === "input") {
+        inputModeView.classList.remove("hidden");
+        editModeView.classList.add("hidden");
+        tabInputMode.classList.add("active");
+        tabEditMode.classList.remove("active");
+        renderInputMode();
+      } else {
+        inputModeView.classList.add("hidden");
+        editModeView.classList.remove("hidden");
+        tabInputMode.classList.remove("active");
+        tabEditMode.classList.add("active");
+        renderEditMode();
+      }
+      renderPreview();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ============================================================
+    // QRコード生成・分割表示ロジック（緑色の邪魔図形・中央三角形）
+    // ============================================================
+    let qrSplitCount = 1;
+    let qrActiveIndex = 0;
+    let qrCurrentText = "";
+
+    function splitTextForQr(text, parts) {
+      if (parts <= 1) return [text];
+
+      const lines = text.split("\n");
+      const totalChars = text.length;
+      const targetLen = Math.ceil(totalChars / parts);
+
+      if (lines.length >= parts) {
+        const chunks = [];
+        let buf = [];
+        let bufLen = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const remainingLines = lines.length - i;
+          const remainingParts = parts - chunks.length;
+
+          buf.push(line);
+          bufLen += line.length + 1;
+
+          const shouldSplit =
+            remainingParts > 1 &&
+            (remainingLines <= remainingParts || bufLen >= targetLen);
+
+          if (shouldSplit) {
+            chunks.push(buf.join("\n"));
+            buf = [];
+            bufLen = 0;
+          }
+        }
+        if (buf.length > 0) {
+          chunks.push(buf.join("\n"));
+        }
+        return chunks.filter(c => c.length > 0);
+      }
+
+      const chunks = [];
+      let start = 0;
+      for (let p = 0; p < parts; p++) {
+        const end = p === parts - 1 ? text.length : Math.min(text.length, start + targetLen);
+        const piece = text.slice(start, end);
+        if (piece) chunks.push(piece);
+        start = end;
+      }
+      return chunks;
+    }
+
+    function createGreenBlockerSvg() {
+      return `
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <line x1="6" y1="6" x2="94" y2="94" stroke="#15803d" stroke-width="22" stroke-linecap="butt" />
+          <line x1="94" y1="6" x2="6" y2="94" stroke="#15803d" stroke-width="22" stroke-linecap="butt" />
+          <polygon points="50,18 82,74 18,74" fill="#0f7314" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="miter" />
+        </svg>
+      `;
+    }
+
+    function renderQrModal() {
+      const listEl = document.getElementById("qrList");
+      const statsEl = document.getElementById("qrStats");
+      const helpEl = document.getElementById("qrHelpText");
+      listEl.innerHTML = "";
+
+      const totalChars = qrCurrentText.length;
+      const totalLines = qrCurrentText.split("\n").length;
+      statsEl.textContent = `全${totalChars}字・${totalLines}行　読み取りにくいときは分割できます`;
+
+      document.querySelectorAll(".qr-split-btn").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.split) === qrSplitCount);
+      });
+
+      if (typeof qrcode !== "function") {
+        listEl.innerHTML = `<div class="qr-error-msg">QRコード生成ライブラリが読み込めませんでした。通信環境を確認してください。</div>`;
+        helpEl.textContent = "";
+        return;
+      }
+
+      const chunks = splitTextForQr(qrCurrentText, qrSplitCount);
+      if (qrActiveIndex >= chunks.length) qrActiveIndex = 0;
+
+      chunks.forEach((chunk, idx) => {
+        const isSplit = chunks.length > 1;
+        const isActive = !isSplit || idx === qrActiveIndex;
+
+        const item = document.createElement("div");
+        item.className = "qr-item " + (isActive ? "active" : "inactive");
+
+        if (isSplit) {
+          const lineCount = chunk.split("\n").length;
+          const meta = document.createElement("div");
+          meta.className = "qr-item-meta";
+          meta.textContent = isActive
+            ? `${idx + 1}/${chunks.length}（${chunk.length}字/${lineCount}行）　読み取り中`
+            : `${idx + 1}/${chunks.length}（${chunk.length}字/${lineCount}行）　タップで選択`;
+          item.appendChild(meta);
+        }
+
+        const wrap = document.createElement("div");
+        wrap.className = "qr-canvas-wrap";
+
+        try {
+          const qr = qrcode(0, "M");
+          qr.addData(chunk);
+          qr.make();
+          wrap.innerHTML = qr.createImgTag(6, 8);
+        } catch (err) {
+          wrap.innerHTML = `<div class="qr-error-msg">文字数が多すぎてQRコードを生成できませんでした。分割数を増やしてください。</div>`;
+        }
+
+        if (isSplit && !isActive) {
+          const blocker = document.createElement("div");
+          blocker.className = "qr-blocker";
+          blocker.innerHTML = createGreenBlockerSvg();
+          wrap.appendChild(blocker);
+        }
+
+        item.appendChild(wrap);
+
+        if (isSplit) {
+          item.onclick = () => {
+            qrActiveIndex = idx;
+            renderQrModal();
+          };
+        }
+
+        listEl.appendChild(item);
+      });
+
+      if (chunks.length > 1) {
+        helpEl.innerHTML =
+          "相手のスマートフォンで、1番から順に1つずつ読み取ってください。<br>" +
+          "読み取り対象以外は緑の×印で隠れます。次のQRコードをタップして切り替えてください。";
+      } else {
+        helpEl.innerHTML =
+          "相手のスマートフォンで読み取ってください。<br>" +
+          "QRコードには完成した本文がそのまま入っています。";
+      }
+    }
+
+    document.getElementById("btnOpenQr").onclick = () => {
+      const text = buildPreviewText();
+      if (!text) {
+        showToast("QRコードにする文章がありません");
+        return;
+      }
+      qrCurrentText = text;
+      qrSplitCount = 1;
+      qrActiveIndex = 0;
+      renderQrModal();
+      document.getElementById("qrModal").classList.add("open");
+    };
+
+    document.querySelectorAll(".qr-split-btn").forEach(btn => {
+      btn.onclick = () => {
+        qrSplitCount = Number(btn.dataset.split);
+        qrActiveIndex = 0;
+        renderQrModal();
+        document.getElementById("qrList").scrollTop = 0;
+      };
+    });
+
+    document.getElementById("qrCloseBtn").onclick = () => {
+      document.getElementById("qrModal").classList.remove("open");
+    };
+
+    // ============================================================
+    // 日付ミニカレンダー
+    // ============================================================
+    let calYear = 2026, calMonth = 11, calSelected = new Date();
+    let activeDateTarget = null;
+
+    function openDateModal(field, inpEl) {
+      activeDateTarget = { field, inpEl };
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      calSelected = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      renderCalendar();
+      document.getElementById("dateModal").classList.add("open");
+    }
+
+    function renderCalendar() {
+      document.getElementById("calMonthLabel").textContent = `${calYear}年 ${calMonth + 1}月`;
+      const grid = document.getElementById("calGrid");
+      grid.innerHTML = "";
+
+      DOW_JP.forEach(d => {
+        const el = document.createElement("div");
+        el.className = "cal-dow";
+        el.textContent = d;
+        grid.appendChild(el);
+      });
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        const emp = document.createElement("div");
+        emp.className = "cal-day empty";
+        grid.appendChild(emp);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cal-day";
+        btn.textContent = day;
+        if (
+          calSelected.getFullYear() === calYear &&
+          calSelected.getMonth() === calMonth &&
+          calSelected.getDate() === day
+        ) {
+          btn.classList.add("selected");
+        }
+        btn.onclick = () => {
+          calSelected = new Date(calYear, calMonth, day);
+          renderCalendar();
+        };
+        grid.appendChild(btn);
+      }
+    }
+
+    document.getElementById("calPrevMonth").onclick = () => {
+      calMonth--;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      renderCalendar();
+    };
+    document.getElementById("calNextMonth").onclick = () => {
+      calMonth++;
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    };
+    document.getElementById("calCancel").onclick = () => {
+      document.getElementById("dateModal").classList.remove("open");
+    };
+    document.getElementById("calConfirm").onclick = () => {
+      if (activeDateTarget) {
+        const y = calSelected.getFullYear();
+        const m = calSelected.getMonth() + 1;
+        const d = calSelected.getDate();
+        const dow = DOW_JP[calSelected.getDay()];
+        const str = `${y}年${m}月${d}日(${dow})`;
+
+        const { field, inpEl } = activeDateTarget;
+        if (field.type === "datetime" && field.value && !field.value.startsWith(str)) {
+          const timePart = field.value.replace(/^\d{4}年\d{1,2}月\d{1,2}日\([^)]+\)\s*/, "");
+          field.value = timePart ? `${str} ${timePart}` : str;
+        } else {
+          field.value = str;
+        }
+        inpEl.value = field.value;
+        renderPreview();
+      }
+      document.getElementById("dateModal").classList.remove("open");
+    };
+
+    // ============================================================
+    // アナログ時計風 タップ式時間ピッカー
+    // ============================================================
+    let timeIsRange = false;
+    let timeEditing = "start";
+    let timeStep = "hour";
+    let tStart = { h: 13, m: 0 };
+    let tEnd = { h: 15, m: 0 };
+    let activeTimeTarget = null;
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function openTimeModal(field, inpEl) {
+      activeTimeTarget = { field, inpEl };
+      timeEditing = "start";
+      timeStep = "hour";
+      renderTimeModal();
+      document.getElementById("timeModal").classList.add("open");
+    }
+
+    function renderTimeModal() {
+      const mSingle = document.getElementById("timeModeSingle");
+      const mRange = document.getElementById("timeModeRange");
+      const bStart = document.getElementById("btnPickStart");
+      const bEnd = document.getElementById("btnPickEnd");
+      const bHour = document.getElementById("btnPickHour");
+      const bMin = document.getElementById("btnPickMinute");
+
+      mSingle.classList.toggle("active", !timeIsRange);
+      mRange.classList.toggle("active", timeIsRange);
+      bEnd.classList.toggle("hidden", !timeIsRange);
+
+      bStart.style.background = timeEditing === "start" ? "#e9f01d" : "";
+      bEnd.style.background = timeEditing === "end" ? "#e9f01d" : "";
+      bHour.style.background = timeStep === "hour" ? "#7dd3fc" : "";
+      bMin.style.background = timeStep === "minute" ? "#7dd3fc" : "";
+
+      const disp = timeIsRange
+        ? `${pad2(tStart.h)}:${pad2(tStart.m)}〜${pad2(tEnd.h)}:${pad2(tEnd.m)}`
+        : `${pad2(tStart.h)}:${pad2(tStart.m)}`;
+      document.getElementById("timeDisplay").textContent = disp;
+
+      const face = document.getElementById("clockFace");
+      face.innerHTML = `<div class="clock-center"></div>`;
+      const currentObj = timeEditing === "start" ? tStart : tEnd;
+
+      const cx = 110, cy = 110;
+
+      if (timeStep === "hour") {
+        for (let i = 0; i < 12; i++) {
+          const angle = (i * 30 - 90) * (Math.PI / 180);
+          const xOuter = cx + 88 * Math.cos(angle);
+          const yOuter = cy + 88 * Math.sin(angle);
+          const btnOuter = document.createElement("button");
+          btnOuter.type = "button";
+          btnOuter.className = "clock-btn" + (currentObj.h === i ? " active" : "");
+          btnOuter.style.left = `${xOuter}px`;
+          btnOuter.style.top = `${yOuter}px`;
+          btnOuter.textContent = i;
+          btnOuter.onclick = () => {
+            currentObj.h = i;
+            timeStep = "minute";
+            renderTimeModal();
+          };
+          face.appendChild(btnOuter);
+
+          const hInner = i + 12;
+          const xInner = cx + 52 * Math.cos(angle);
+          const yInner = cy + 52 * Math.sin(angle);
+          const btnInner = document.createElement("button");
+          btnInner.type = "button";
+          btnInner.className = "clock-btn clock-inner-btn" + (currentObj.h === hInner ? " active" : "");
+          btnInner.style.left = `${xInner}px`;
+          btnInner.style.top = `${yInner}px`;
+          btnInner.textContent = hInner;
+          btnInner.onclick = () => {
+            currentObj.h = hInner;
+            timeStep = "minute";
+            renderTimeModal();
+          };
+          face.appendChild(btnInner);
+        }
+      } else {
+        for (let i = 0; i < 12; i++) {
+          const min = i * 5;
+          const angle = (i * 30 - 90) * (Math.PI / 180);
+          const x = cx + 84 * Math.cos(angle);
+          const y = cy + 84 * Math.sin(angle);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "clock-btn" + (currentObj.m === min ? " active" : "");
+          btn.style.left = `${x}px`;
+          btn.style.top = `${y}px`;
+          btn.textContent = pad2(min);
+          btn.onclick = () => {
+            currentObj.m = min;
+            if (timeIsRange && timeEditing === "start") {
+              timeEditing = "end";
+              timeStep = "hour";
+            }
+            renderTimeModal();
+          };
+          face.appendChild(btn);
+        }
+      }
+    }
+
+    document.getElementById("timeModeSingle").onclick = () => {
+      timeIsRange = false;
+      timeEditing = "start";
+      renderTimeModal();
+    };
+    document.getElementById("timeModeRange").onclick = () => {
+      timeIsRange = true;
+      renderTimeModal();
+    };
+    document.getElementById("btnPickStart").onclick = () => {
+      timeEditing = "start";
+      renderTimeModal();
+    };
+    document.getElementById("btnPickEnd").onclick = () => {
+      timeEditing = "end";
+      renderTimeModal();
+    };
+    document.getElementById("btnPickHour").onclick = () => {
+      timeStep = "hour";
+      renderTimeModal();
+    };
+    document.getElementById("btnPickMinute").onclick = () => {
+      timeStep = "minute";
+      renderTimeModal();
+    };
+    document.getElementById("timeCancel").onclick = () => {
+      document.getElementById("timeModal").classList.remove("open");
+    };
+    document.getElementById("timeConfirm").onclick = () => {
+      if (activeTimeTarget) {
+        const str = timeIsRange
+          ? `${pad2(tStart.h)}:${pad2(tStart.m)}〜${pad2(tEnd.h)}:${pad2(tEnd.m)}`
+          : `${pad2(tStart.h)}:${pad2(tStart.m)}`;
+
+        const { field, inpEl } = activeTimeTarget;
+        if (field.type === "datetime" && field.value) {
+          const dateMatch = field.value.match(/^\d{4}年\d{1,2}月\d{1,2}日\([^)]+\)/);
+          field.value = dateMatch ? `${dateMatch[0]} ${str}` : str;
+        } else {
+          field.value = str;
+        }
+        inpEl.value = field.value;
+        renderPreview();
+      }
+      document.getElementById("timeModal").classList.remove("open");
+    };
+
+    // ============================================================
+    // イベント紐付け
+    // ============================================================
+    templateTitleInput.oninput = (e) => {
+      workingTemplate.title = e.target.value;
+    };
+
+    tabInputMode.onclick = () => {
+      currentMode = "input";
+      renderAll();
+    };
+
+    tabEditMode.onclick = () => {
+      currentMode = "edit";
+      renderAll();
+    };
+
+    document.getElementById("btnSelectAllFields").onclick = () => {
+      workingTemplate.fields.forEach(f => selectedFieldIds.add(f.id));
+      renderEditMode();
+    };
+
+    document.getElementById("btnUnselectAllFields").onclick = () => {
+      selectedFieldIds.clear();
+      renderEditMode();
+    };
+
+    document.getElementById("btnCopySelectedFields").onclick = () => {
+      const selected = workingTemplate.fields.filter(f => selectedFieldIds.has(f.id));
+      if (selected.length === 0) return;
+      copiedFieldsClipboard = selected.map(f => JSON.parse(JSON.stringify(f)));
+      saveClipboard();
+      updateClipboardButtons();
+      showToast(`${copiedFieldsClipboard.length}件の項目をコピーしました`);
+    };
+
+    document.getElementById("btnPasteTopStart").onclick = () => pasteCopiedFields("start");
+    document.getElementById("btnPasteTopEnd").onclick = () => pasteCopiedFields("end");
+    document.getElementById("btnPasteBottomStart").onclick = () => pasteCopiedFields("start");
+    document.getElementById("btnPasteBottomEnd").onclick = () => pasteCopiedFields("end");
+
+    document.getElementById("btnBulkClear").onclick = () => {
+      openConfirm("一括クリア", "項目構成は残し、入力した中身を空にして「編集中（未保存）」に切り替えますか？（元の保存済みフォームは消えません）", () => {
+        workingTemplate = cloneTemplate(workingTemplate);
+        workingTemplate.id = uid();
+        workingTemplate.title = "";
+        workingTemplate.fields.forEach(f => {
+          f.value = "";
+          if (Array.isArray(f.items)) {
+            f.items = [""];
+          }
+        });
+        currentTemplateId = null;
+        templateTitleInput.value = "";
+        selectedFieldIds.clear();
+        renderAll();
+        showToast("一括クリアしました。タイトルを入れて「新規保存」できます");
+      });
+    };
+
+    btnOverwriteSave.onclick = () => {
+      if (!currentTemplateId) return;
+      const title = templateTitleInput.value.trim() || "(無題)";
+      workingTemplate.title = title;
+      const idx = templates.findIndex(t => t.id === currentTemplateId);
+      if (idx >= 0) {
+        templates[idx] = cloneTemplate(workingTemplate);
+        saveStorage();
+        renderAll();
+        showToast("上書き保存しました！");
+      }
+    };
+
+    document.getElementById("btnSaveAsNew").onclick = () => {
+      const title = templateTitleInput.value.trim() || "(無題)";
+      const newTpl = cloneTemplate(workingTemplate);
+      newTpl.id = uid();
+      newTpl.title = title;
+      templates.push(newTpl);
+      currentTemplateId = newTpl.id;
+      workingTemplate = cloneTemplate(newTpl);
+      templateTitleInput.value = newTpl.title;
+      saveStorage();
+      renderAll();
+      showToast("新規保存しました！");
+    };
+
+    document.getElementById("btnAddField").onclick = () => {
+      workingTemplate.fields.push({
+        id: uid(),
+        label: "新規項目",
+        type: "text",
+        value: "",
+        includeLabel: true,
+        addBlankLine: false,
+        addDivider: false
+      });
+      renderEditMode();
+      renderPreview();
+    };
+
+    document.getElementById("btnCopyPreview").onclick = async () => {
+      const text = buildPreviewText();
+      if (!text) {
+        showToast("コピーする文章がありません");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("コピーしました！");
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast("コピーしました！");
+      }
+    };
+
+    // 初期化
+    loadStorage();
+    loadTemplateById(templates[0].id);
+  </script>
+</body>
+</html>
