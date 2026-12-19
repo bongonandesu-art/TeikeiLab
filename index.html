@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TeikeiLab_v4.6</title>
+  <title>TeikeiLab</title>
+  <meta name="application-name" content="TeikeiLab" />
+  <meta name="theme-color" content="#d0decb" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./tlicon_512.png" />
+  <link rel="shortcut icon" type="image/png" href="./tlicon_512.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./tlicon_512.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <!-- QRコード生成ライブラリ（MIT License / Kazuhiko Arase）。UTF-8対応を含む -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode_UTF8.js"></script>
@@ -1116,7 +1122,7 @@
 
   <div class="app-container">
     <div class="app-brand-bar">
-      <span class="app-brand-title">TeikeiLab_v4.6</span>
+      <span class="app-brand-title">TeikeiLab_v4.7</span>
     </div>
 
     <!-- トップエリア：☰ ＋ 呼出元 ＋ 一括クリア / タイトル欄 / 保存ボタン -->
@@ -1552,7 +1558,7 @@
     document.getElementById("btnExportJson").onclick = () => {
       const payload = {
         app: "TeikeiLab",
-        version: "4.6",
+        version: "4.7",
         exportedAt: new Date().toISOString(),
         templates: templates
       };
